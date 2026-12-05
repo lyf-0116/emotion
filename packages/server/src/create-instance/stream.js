@@ -2,6 +2,7 @@
 import through from 'through'
 import tokenize from 'html-tokenize'
 import pipe from 'multipipe'
+import { isGlobalStyle } from './utils'
 
 const createRenderStylesToNodeStream =
   (cache /*: EmotionCache */, nonceString /*: string */) => () => {
@@ -28,8 +29,7 @@ const createRenderStylesToNodeStream =
               cache.inserted[id] !== true &&
               insed[id] === undefined &&
               (ids[id] === true ||
-                (cache.registered[`${cache.key}-${id}`] === undefined &&
-                  (ids[id] = true)))
+                (isGlobalStyle(cache, id) && (ids[id] = true)))
             ) {
               insed[id] = true
               css += cache.inserted[id]

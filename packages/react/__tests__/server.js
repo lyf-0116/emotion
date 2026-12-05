@@ -207,3 +207,78 @@ testCases(
   },
   cases
 )
+
+describe('extractCritical with shared keyframes', () => {
+  test.each([
+    ['first', 'second'],
+    ['second', 'first']
+  ])(
+    'extracts @keyframes once when %s renders first',
+    (firstKey, secondKey) => {
+      const cache = createCache({ key: 'css' })
+      const { extractCritical } = createEmotionServer(cache)
+      const animation = keyframes`
+        from { opacity: 0; }
+        to { opacity: 1; }
+      `
+      const styles = {
+        first: css`
+          animation: ${animation} 1s;
+        `,
+        second: css`
+          animation: ${animation} 1s;
+          color: red;
+        `
+      }
+
+      const html = renderToString(
+        <CacheProvider value={cache}>
+          <div css={styles[firstKey]} />
+          <div css={styles[secondKey]} />
+        </CacheProvider>
+      )
+      const { css: criticalCss } = extractCritical(html)
+
+      expect(criticalCss.match(/@keyframes animation-/g)).toHaveLength(1)
+      expect(criticalCss).toContain('animation:')
+    }
+  )
+
+  test.each([
+    ['first', 'second'],
+    ['second', 'first']
+  ])(
+    'extracts @keyframes when %s is reused through className',
+    (firstKey, secondKey) => {
+      const cache = createCache({ key: 'css' })
+      const { extractCritical } = createEmotionServer(cache)
+      const animation = keyframes`
+        from { opacity: 0; }
+        to { opacity: 1; }
+      `
+      const styles = {
+        first: css`
+          animation: ${animation} 1s;
+        `,
+        second: css`
+          animation: ${animation} 1s;
+          color: red;
+        `
+      }
+
+      const html = renderToString(
+        <CacheProvider value={cache}>
+          <ClassNames>
+            {({ css: cssString }) => (
+              <div css={cssString`${styles[firstKey]};${styles[secondKey]};`} />
+            )}
+          </ClassNames>
+        </CacheProvider>
+      )
+      const { css: criticalCss } = extractCritical(html)
+
+      expect(criticalCss.match(/@keyframes animation-/g)).toHaveLength(1)
+      expect(criticalCss).toContain('.css-')
+    }
+  )
+})

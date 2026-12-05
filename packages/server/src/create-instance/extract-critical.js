@@ -1,4 +1,5 @@
 /* import type { EmotionCache } from '@emotion/utils' */
+import { isGlobalStyle } from './utils'
 
 const createExtractCritical =
   (cache /*: EmotionCache */) => (html /*: string */) => {
@@ -17,8 +18,7 @@ const createExtractCritical =
 
     o.ids = Object.keys(cache.inserted).filter(id => {
       if (
-        (ids[id] !== undefined ||
-          cache.registered[`${cache.key}-${id}`] === undefined) &&
+        (ids[id] !== undefined || isGlobalStyle(cache, id)) &&
         cache.inserted[id] !== true
       ) {
         o.css += cache.inserted[id]

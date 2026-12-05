@@ -1,6 +1,6 @@
 /** @jsx jsx */
 import 'test-utils/next-env'
-import { jsx, css, keyframes } from '@emotion/react'
+import { jsx, css, keyframes, ClassNames } from '@emotion/react'
 import { safeQuerySelector, throwIfFalsy } from 'test-utils'
 import cases from 'jest-in-case'
 import * as renderer from 'react-test-renderer'
@@ -243,3 +243,75 @@ cases(
     }
   }
 )
+
+describe('shared keyframes', () => {
+  test.each([
+    ['first', 'second'],
+    ['second', 'first']
+  ])('inserts @keyframes once when %s renders first', (firstKey, secondKey) => {
+    const cache = createCache({ key: 'css' })
+    const animation = keyframes`
+      from { opacity: 0; }
+      to { opacity: 1; }
+    `
+    const styles = {
+      first: css`
+        animation: ${animation} 1s;
+      `,
+      second: css`
+        animation: ${animation} 1s;
+        color: red;
+      `
+    }
+
+    renderer.create(
+      <CacheProvider value={cache}>
+        <div css={styles[firstKey]} />
+        <div css={styles[secondKey]} />
+      </CacheProvider>
+    )
+
+    const cssText = cache.sheet.tags.map(tag => tag.textContent || '').join('')
+    expect(cssText.match(/@keyframes animation-/g)).toHaveLength(1)
+    cache.sheet.flush()
+  })
+
+  test.each([
+    ['first', 'second'],
+    ['second', 'first']
+  ])(
+    'keeps @keyframes when %s is reused through className',
+    (firstKey, secondKey) => {
+      const cache = createCache({ key: 'css' })
+      const animation = keyframes`
+        from { opacity: 0; }
+        to { opacity: 1; }
+      `
+      const styles = {
+        first: css`
+          animation: ${animation} 1s;
+        `,
+        second: css`
+          animation: ${animation} 1s;
+          color: red;
+        `
+      }
+
+      renderer.create(
+        <CacheProvider value={cache}>
+          <ClassNames>
+            {({ css: cssString }) => (
+              <div css={cssString`${styles[firstKey]};${styles[secondKey]};`} />
+            )}
+          </ClassNames>
+        </CacheProvider>
+      )
+
+      const cssText = cache.sheet.tags
+        .map(tag => tag.textContent || '')
+        .join('')
+      expect(cssText.match(/@keyframes animation-/g)).toHaveLength(1)
+      cache.sheet.flush()
+    }
+  )
+})

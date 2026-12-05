@@ -75,7 +75,7 @@ function merge(
   css: ClassNamesContent['css'],
   className: string
 ) {
-  const registeredStyles: string[] = []
+  const registeredStyles: Array<string | SerializedStyles> = []
 
   const rawClassName = getRegisteredStyles(
     registered,

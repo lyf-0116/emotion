@@ -290,7 +290,22 @@ css\`${replaced}\``
     return asString
   }
   const cached = registered[asString]
-  return cached !== undefined ? cached : asString
+  if (cached === undefined) {
+    return asString
+  }
+  if (typeof cached === 'string') {
+    return cached
+  }
+  let next = cached.next
+  while (next !== undefined) {
+    cursor = {
+      name: next.name,
+      styles: next.styles,
+      next: cursor
+    }
+    next = next.next
+  }
+  return cached.styles
 }
 
 function createStringFromObject(
@@ -310,7 +325,11 @@ function createStringFromObject(
       if (typeof value !== 'object') {
         const asString = value as string
         if (registered != null && registered[asString] !== undefined) {
-          string += `${key}{${registered[asString]}}`
+          string += `${key}{${handleInterpolation(
+            mergedProps,
+            registered,
+            asString
+          )}}`
         } else if (isProcessableValue(asString)) {
           string += `${processStyleName(key)}:${processStyleValue(
             key,

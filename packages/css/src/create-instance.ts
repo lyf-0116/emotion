@@ -65,7 +65,7 @@ export interface Emotion {
   cache: EmotionCache
   merge(className: string): string
   getRegisteredStyles(
-    registeredStyles: Array<string>,
+    registeredStyles: Array<string | SerializedStyles>,
     className: string
   ): string
 }
@@ -75,7 +75,7 @@ function merge(
   css: Emotion['css'],
   className: string
 ) {
-  const registeredStyles: string[] = []
+  const registeredStyles: Array<string | SerializedStyles> = []
   const rawClassName = getRegisteredStyles(
     registered,
     registeredStyles,
