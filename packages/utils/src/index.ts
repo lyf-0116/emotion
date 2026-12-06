@@ -1,6 +1,9 @@
 import isBrowser from '#is-browser'
 import { RegisteredCache, EmotionCache, SerializedStyles } from './types'
 
+export { createSerializedStylesCache } from './serialization-cache'
+export type { SerializedStylesCache } from './serialization-cache'
+
 export function getRegisteredStyles(
   registered: RegisteredCache,
   registeredStyles: unknown[],

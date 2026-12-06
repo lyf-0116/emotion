@@ -5,6 +5,7 @@ import {
   EmotionCache,
   getRegisteredStyles,
   insertStyles,
+  createSerializedStylesCache,
   registerStyles,
   SerializedStyles
 } from '@emotion/utils'
@@ -111,6 +112,12 @@ const Insertion = ({
 
 let Emotion = /* #__PURE__ */ withEmotionCache<EmotionProps>(
   (props, cache, ref) => {
+    const serializedCache =
+      React.useRef<ReturnType<typeof createSerializedStylesCache>>()
+    if (serializedCache.current === undefined) {
+      serializedCache.current = createSerializedStylesCache()
+    }
+
     let cssProp = props.css as EmotionProps['css']
 
     // so that using `css` from `emotion` and passing the result to the css prop works
@@ -139,10 +146,11 @@ let Emotion = /* #__PURE__ */ withEmotionCache<EmotionProps>(
       className = `${props.className} `
     }
 
-    let serialized = serializeStyles(
-      registeredStyles,
-      undefined,
-      React.useContext(ThemeContext)
+    const theme = React.useContext(ThemeContext)
+
+    let serialized = serializedCache.current.get(
+      [cache, registeredStyles, theme],
+      () => serializeStyles(registeredStyles, undefined, theme)
     )
 
     if (isDevelopment && serialized.name.indexOf('-') === -1) {

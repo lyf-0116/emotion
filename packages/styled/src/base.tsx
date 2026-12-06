@@ -7,6 +7,7 @@ import {
   EmotionCache,
   getRegisteredStyles,
   insertStyles,
+  createSerializedStylesCache,
   registerStyles,
   SerializedStyles
 } from '@emotion/utils'
@@ -121,6 +122,12 @@ const createStyled = (tag: ElementType, options?: StyledOptions) => {
 
     const Styled: ElementType = withEmotionCache(
       (props: Record<string, unknown>, cache, ref) => {
+        const serializedCache =
+          React.useRef<ReturnType<typeof createSerializedStylesCache>>()
+        if (serializedCache.current === undefined) {
+          serializedCache.current = createSerializedStylesCache()
+        }
+
         const FinalTag =
           (shouldUseAs && (props.as as React.ElementType)) || baseTag
 
@@ -145,10 +152,14 @@ const createStyled = (tag: ElementType, options?: StyledOptions) => {
           className = `${props.className} `
         }
 
-        const serialized = serializeStyles(
-          styles.concat(classInterpolations),
-          cache.registered,
-          mergedProps
+        const serialized = serializedCache.current.get(
+          [cache, styles, mergedProps, classInterpolations],
+          () =>
+            serializeStyles(
+              styles.concat(classInterpolations),
+              cache.registered,
+              mergedProps
+            )
         )
         className += `${cache.key}-${serialized.name}`
         if (targetClassName !== undefined) {
